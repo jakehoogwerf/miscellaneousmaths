@@ -51,3 +51,16 @@ export function bestPerName(rows) {
   const seen = new Set();
   return rows.filter(r => { const k = r.name.trim().toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
 }
+
+// events arrive newest first. Who is waiting = joins since the last start,
+// one per device (several tabs) and one per name (same name on two devices). Oldest join first.
+export function waitingList(events) {
+  const lastStart = events.findIndex(e => e.kind === "start");
+  const seenD = new Set(), seenN = new Set();
+  return (lastStart < 0 ? events : events.slice(0, lastStart)).filter(e => {
+    if (e.kind !== "join") return false;
+    const n = String(e.name).trim().toLowerCase();
+    if (seenD.has(e.device) || seenN.has(n)) return false;
+    seenD.add(e.device); seenN.add(n); return true;
+  }).reverse();
+}

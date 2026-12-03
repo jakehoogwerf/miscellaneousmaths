@@ -238,7 +238,7 @@ input,select{width:100%;min-height:52px;font:700 1.15rem "Atkinson Hyperlegible"
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script type="module">
-import { questions, today, readSettings, cleanName, cleanClass, bestPerName } from "./race.js";
+import { questions, today, readSettings, cleanName, cleanClass, bestPerName, waitingList } from "./race.js";
 
 const $ = id => document.getElementById(id);
 const S = readSettings(location.search), DAY = today();
@@ -277,51 +277,65 @@ function drawBoards() {
     }) : [Object.assign(document.createElement("li"), { className: "empty", textContent: !sb ? "Leaderboard is off (add Supabase settings to config.js)." : liveOk ? "No scores yet today. Be the first!" : "Can’t reach the leaderboard right now." })]));
   });
 }
-/* ---------- waiting room: Realtime presence (who is here) + broadcast (teacher's start signal) ---------- */
-const me = { id: Math.random().toString(36).slice(2), state: "" };
-let chan = null, chanBad = false, boardRacing = false;
-function goLive() {
-  if (!sb || !S.cls) return;
-  // round + timer in the name so a different link's waiting room never gets this start signal
-  // scores get their own channel: if the table/publication isn't set up, that join fails without taking the waiting room down
-  sb.channel(`mm-scores-${S.cls}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "mm_scores", filter: `class_code=eq.${S.cls}` }, loadScores).subscribe();
-  chan = sb.channel(`mm-${S.cls}-${S.round}-${S.secs}`, { config: { presence: { key: me.id } } })
-    .on("presence", { event: "sync" }, drawRoom)
-    .on("broadcast", { event: "start" }, () => { if (me.state === "waiting") countdown(); })
-    .subscribe(status => {
-      chanBad = ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status);
-      $("solo").hidden = !chanBad;
-      if (status !== "SUBSCRIBED") console.warn("waiting room:", status);
-      if (status === "SUBSCRIBED") track();
-      drawRoom();
-    });
-  setInterval(loadScores, 20000); // backup in case the live connection drops
+/* ---------- waiting room: plain database rows, polled (school networks often block live websockets) ---------- */
+const DEVICE = store.get("device") || (() => { const d = Math.random().toString(36).slice(2, 12); store.set("device", d); return d; })();
+const me = { state: "", joinId: 0, joined: false };
+let roomErr = "", boardRacing = false;
+const inRoom = q => q.eq("class_code", S.cls).eq("day", DAY).eq("round", S.round).eq("seconds", S.secs);
+async function addEvent(kind) {
+  const { data, error } = await sb.from("mm_events").insert({ class_code: S.cls, day: DAY, round: S.round, seconds: S.secs, kind, name: kind === "join" ? myName : null, device: DEVICE }).select("id").single();
+  if (error) { console.warn(error); return 0; }
+  return data.id;
 }
-function track() { if (chan && me.state && !S.board) chan.track({ name: myName, state: me.state }); }
-function setState(st) { me.state = st; track(); }
-function drawRoom() {
-  const ps = chan ? Object.values(chan.presenceState()).map(a => a[0]).filter(Boolean) : [];
-  const waiting = ps.filter(p => p.state === "waiting"), racing = ps.filter(p => p.state === "racing").length;
+async function pollRoom() {
+  const { data, error } = await inRoom(sb.from("mm_events").select("id,kind,name,device")).order("id", { ascending: false }).limit(150);
+  roomErr = error ? (/mm_events/.test(error.message) ? "setup" : "net") : "";
+  if (error) { console.warn(error); return drawRoom([]); }
+  const lastStart = data.find(e => e.kind === "start");
+  if (me.state === "waiting" && lastStart && lastStart.id > me.joinId) return countdown(); // teacher pressed Start
+  drawRoom(waitingList(data));
+}
+function loopRoom() { // board always polls; students only while waiting
+  if (S.board || me.state === "waiting") pollRoom().finally(() => setTimeout(loopRoom, S.board ? 2000 : 1500));
+}
+function drawRoom(waiting) {
   const chips = (el, list) => el.replaceChildren(...list.map(p => Object.assign(document.createElement("li"), { textContent: String(p.name).slice(0, 20) })));
+  const err = roomErr === "setup" ? "The waiting room isn’t set up yet: run supabase.sql again in Supabase." : roomErr ? "Can’t reach the waiting room. Check your internet." : "";
   if (S.board) {
     chips($("roomNames"), waiting);
-    $("roomCount").textContent = chanBad ? "Can’t connect to the waiting room. Check your internet, then refresh." : (waiting.length ? `${waiting.length} ready to race` : "Waiting for students to join with the student link…") + (racing ? ` · ${racing} racing now` : "");
-    if (!boardRacing) { $("goAll").disabled = chanBad || !waiting.length; $("goAll").textContent = waiting.length ? `Start race for ${waiting.length === 1 ? "1 student" : `all ${waiting.length}`}` : "Start race for everyone"; }
+    $("roomCount").textContent = err || (waiting.length ? `${waiting.length} ready to race` : "Waiting for students to join with the student link…");
+    if (!boardRacing) { $("goAll").disabled = !!err || !waiting.length; $("goAll").textContent = waiting.length ? `Start race for ${waiting.length === 1 ? "1 student" : `all ${waiting.length}`}` : "Start race for everyone"; }
   } else {
     chips($("waitNames"), waiting);
-    $("waitCount").textContent = waiting.length ? `${waiting.length} racer${waiting.length === 1 ? "" : "s"} in the waiting room` : "";
+    $("waitCount").textContent = err || (waiting.length ? `${waiting.length} racer${waiting.length === 1 ? "" : "s"} in the waiting room` : "");
+    $("solo").hidden = !err;
   }
 }
-function startAll() {
-  chan.send({ type: "broadcast", event: "start", payload: {} });
-  boardRacing = true; $("goAll").disabled = true;
-  const end = Date.now() + 2900 + S.secs * 1000; // 2.9 s matches the students' 3-2-1-Go countdown
+async function joinRoom() {
+  show("lobby"); $("startForm").hidden = true; $("waiting").hidden = false; $("waitCount").textContent = "Joining…";
+  tabs && tabs.postMessage("joined"); me.joined = true; // close the race in any other tab on this device
+  me.joinId = await addEvent("join");
+  if (!me.joinId) { roomErr = "net"; return drawRoom([]); }
+  me.state = "waiting"; loopRoom();
+}
+async function startAll() {
+  $("goAll").disabled = true;
+  if (!await addEvent("start")) { toast("Couldn’t start. Check your internet and try again."); return pollRoom(); }
+  boardRacing = true;
+  const end = Date.now() + 4400 + S.secs * 1000; // students notice within ~1.5 s, then 2.9 s of 3-2-1-Go
   const t = setInterval(() => {
     const s = Math.ceil((end - Date.now()) / 1000);
     $("goAll").textContent = s > S.secs ? "Get ready…" : `Racing… ${s}s`;
-    if (s <= 0) { clearInterval(t); boardRacing = false; drawRoom(); }
+    if (s <= 0) { clearInterval(t); boardRacing = false; pollRoom(); }
   }, 250);
 }
+// one race per device: a newer tab takes over and older tabs stop
+const tabs = "BroadcastChannel" in window && !S.board ? new BroadcastChannel("misc-maths-" + S.cls) : null;
+if (tabs) tabs.onmessage = () => {
+  if (!me.joined) return; // this tab never joined (or already stopped)
+  me.joined = false; me.state = ""; cancelAnimationFrame(raf);
+  $("app").innerHTML = `<div class="card hero"><h1>Racing in <em>another tab</em></h1><p>You joined the race in a different tab, so this one has stopped. You can close it.</p></div>`;
+};
 
 /* ---------- teacher setup ---------- */
 function setup() {
@@ -357,14 +371,14 @@ function lobby() {
     e.preventDefault();
     const n = cleanName($("pName").value); if (!n) return $("pName").focus();
     myName = n; store.set("name", n);
-    if (!chan) return countdown(); // no Supabase: nothing to wait for
-    $("startForm").hidden = true; $("waiting").hidden = false; setState("waiting"); drawRoom();
+    if (!sb) return countdown(); // no Supabase: nothing to wait for
+    joinRoom();
   };
   drawBoards();
 }
 
 async function countdown() {
-  setState("racing"); show("race"); i = right = wrong = 0; misses = [];
+  me.state = "racing"; me.joined = true; show("race"); i = right = wrong = 0; misses = [];
   $("nRight").textContent = $("nWrong").textContent = 0; $("timeLeft").textContent = S.secs; $("ringProg").style.strokeDashoffset = 0; $("ring").classList.remove("hurry");
   $("q").textContent = ""; $("ans").value = ""; $("ans").disabled = true;
   const c = document.createElement("div"); c.className = "count"; document.body.append(c);
@@ -406,7 +420,7 @@ $("ans").addEventListener("keydown", e => { if (e.key === "Enter" && $("ans").va
 
 async function finish() {
   cancelAnimationFrame(raf); $("ans").disabled = true; $("ans").blur();
-  setState("done"); show("done");
+  me.state = "done"; show("done");
   $("doneNum").textContent = right;
   $("doneTitle").textContent = right >= 30 ? "Lightning fast! ⚡" : right >= 15 ? "Great racing! 🎉" : "Time’s up!";
   $("doneSub").textContent = `${right} right and ${wrong} wrong in ${timeText(S.secs)}.`;
@@ -421,7 +435,7 @@ async function finish() {
     if (rank) $("doneSub").textContent += ` You’re number ${rank} on today’s leaderboard.`;
   }
 }
-$("again").onclick = () => { if (!chan) return countdown(); show("lobby"); setState("waiting"); drawRoom(); };
+$("again").onclick = () => sb ? joinRoom() : countdown();
 $("solo").onclick = countdown;
 $("goAll").onclick = startAll;
 
@@ -431,10 +445,10 @@ else if (S.board) {
   show("board"); document.title = `Class ${S.cls} leaderboard · Misc Maths`;
   $("classPill").hidden = false; $("classPill").textContent = `${niceDay}`;
   $("boardTitle").textContent = `Class ${S.cls} · ${timeText(S.secs)} · tables ${S.min === S.max ? S.min : `${S.min}–${S.max}`}${S.round > 1 ? ` · round ${S.round}` : ""}`;
-  drawBoards(); loadScores(); goLive(); $("room").hidden = !chan;
+  drawBoards(); loadScores(); setInterval(loadScores, 5000); $("room").hidden = !sb; if (sb) loopRoom();
 } else {
-  lobby(); loadScores(); goLive();
-  if (!chan) $("joinBtn").textContent = "Start the race";
+  lobby(); loadScores(); setInterval(() => $("race").hidden && loadScores(), 10000);
+  if (!sb) $("joinBtn").textContent = "Start the race";
   else $("again").textContent = "Join the next race";
 }
 </script>

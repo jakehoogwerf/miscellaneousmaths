@@ -1,6 +1,6 @@
 // Run with: node race.test.mjs
 import assert from "node:assert/strict";
-import { questions, readSettings, bestPerName, cleanName, cleanClass, today } from "./race.js";
+import { questions, readSettings, bestPerName, cleanName, cleanClass, today, waitingList } from "./race.js";
 
 const a = questions("5B|2026-12-03|1|2-12", 2, 12), b = questions("5B|2026-12-03|1|2-12", 2, 12);
 assert.deepEqual(a, b, "same class + day gives the same list");
@@ -20,4 +20,15 @@ assert.equal(today(new Date(2026, 0, 5)), "2026-01-05");
 
 const rows = [{ name: "Sam", correct: 30 }, { name: "ava", correct: 28 }, { name: "sam ", correct: 20 }, { name: "Ava", correct: 10 }];
 assert.deepEqual(bestPerName(rows).map(r => r.correct), [30, 28]);
+const ev = [ // newest first
+  { id: 9, kind: "join", name: "Ava", device: "d1" },  // same device, second tab: counts once
+  { id: 8, kind: "join", name: "Leo", device: "d2" },
+  { id: 7, kind: "join", name: "Ava", device: "d1" },
+  { id: 6, kind: "join", name: "ava ", device: "d3" }, // same name on another device: counts once
+  { id: 5, kind: "start" },
+  { id: 4, kind: "join", name: "Mia", device: "d4" },  // already raced
+];
+assert.deepEqual(waitingList(ev).map(e => e.name.trim()), ["Leo", "Ava"]);
+assert.deepEqual(waitingList([{ kind: "start" }]), []);
+assert.equal(waitingList([{ kind: "join", name: "Zed", device: "z" }]).length, 1);
 console.log("all race tests pass");
