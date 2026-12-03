@@ -129,6 +129,16 @@ input,select{width:100%;min-height:52px;font:700 1.15rem "Atkinson Hyperlegible"
 .board .lb ol{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .board .lb li{font-size:1.4rem;padding:10px 18px 10px 10px} .board .lb li .rk{height:48px;font-size:1.4rem} .board .lb li .sc{font-size:2rem}
 .board h1{font-size:clamp(2rem,5vw,3.4rem)}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:12px 0 0}
+.chips li{background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:2px 14px;font-weight:700;animation:pop .3s}
+.waitbox{display:flex;align-items:center;gap:16px;background:var(--soft);border-radius:18px;padding:18px 20px}
+.waitbox h2{font-size:1.5rem} .waitbox p{margin:2px 0 0;color:var(--muted)}
+.dots{display:flex;gap:6px;flex:none} .dots i{width:14px;height:14px;border-radius:50%;background:var(--primary);animation:bounce 1s infinite alternate}
+.dots i:nth-child(2){animation-delay:.2s;background:var(--secondary)} .dots i:nth-child(3){animation-delay:.4s;background:var(--accent)}
+@keyframes bounce{to{transform:translateY(-10px)}}
+.room{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;margin-bottom:24px}
+.room h2{font-size:1.8rem} .room .chips{grid-column:1/-1;font-size:1.2rem} .room .big{width:auto;padding:8px 32px}
+@media (max-width:640px){.room{grid-template-columns:minmax(0,1fr)} .room .big{width:100%}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:14px;font-weight:700;animation:pop .3s}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
@@ -179,8 +189,14 @@ input,select{width:100%;min-height:52px;font:700 1.15rem "Atkinson Hyperlegible"
         <ul class="facts" id="facts"></ul>
         <form id="startForm">
           <div class="field"><label for="pName">Your name</label><input id="pName" required maxlength="20" autocomplete="off" placeholder="First name and initial"></div>
-          <button class="btn big" type="submit">Start the race</button>
+          <button class="btn big" type="submit" id="joinBtn">Join the race</button>
         </form>
+        <div id="waiting" hidden>
+          <div class="waitbox"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><div><h2>Waiting for your teacher…</h2><p>The race starts for everyone at the same time. Keep this page open!</p></div></div>
+          <p class="hint" id="waitCount" aria-live="polite"></p>
+          <ul class="chips" id="waitNames"></ul>
+          <p><button class="btn plain small" id="solo" hidden>Can’t connect? Start on my own</button></p>
+        </div>
       </div>
       <div class="card lb"><h2>Today’s top racers <span class="live off" data-live>offline</span></h2><ol data-list></ol></div>
     </div>
@@ -214,6 +230,7 @@ input,select{width:100%;min-height:52px;font:700 1.15rem "Atkinson Hyperlegible"
 
   <!-- Projector leaderboard -->
   <section id="board" class="board" hidden>
+    <div class="card room" id="room"><div><h2>Waiting room</h2><p class="hint" id="roomCount" aria-live="polite">No one is waiting yet.</p></div><button class="btn blue big" id="goAll" disabled>Start race for everyone</button><ul class="chips" id="roomNames"></ul></div>
     <div class="card lb"><h2><span><span class="disp" id="boardTitle"></span></span><span class="live off" data-live>offline</span></h2><ol data-list></ol></div>
   </section>
 </main>
@@ -260,10 +277,47 @@ function drawBoards() {
     }) : [Object.assign(document.createElement("li"), { className: "empty", textContent: !sb ? "Leaderboard is off (add Supabase settings to config.js)." : liveOk ? "No scores yet today. Be the first!" : "Can’t reach the leaderboard right now." })]));
   });
 }
+/* ---------- waiting room: Realtime presence (who is here) + broadcast (teacher's start signal) ---------- */
+const me = { id: Math.random().toString(36).slice(2), state: "" };
+let chan = null, chanBad = false, boardRacing = false;
 function goLive() {
   if (!sb || !S.cls) return;
-  sb.channel("mm-" + S.cls).on("postgres_changes", { event: "INSERT", schema: "public", table: "mm_scores", filter: `class_code=eq.${S.cls}` }, loadScores).subscribe();
+  // round + timer in the name so a different link's waiting room never gets this start signal
+  chan = sb.channel(`mm-${S.cls}-${S.round}-${S.secs}`, { config: { presence: { key: me.id } } })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "mm_scores", filter: `class_code=eq.${S.cls}` }, loadScores)
+    .on("presence", { event: "sync" }, drawRoom)
+    .on("broadcast", { event: "start" }, () => { if (me.state === "waiting") countdown(); })
+    .subscribe(status => {
+      chanBad = ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status);
+      $("solo").hidden = !chanBad;
+      if (status === "SUBSCRIBED") track();
+    });
   setInterval(loadScores, 20000); // backup in case the live connection drops
+}
+function track() { if (chan && me.state && !S.board) chan.track({ name: myName, state: me.state }); }
+function setState(st) { me.state = st; track(); }
+function drawRoom() {
+  const ps = chan ? Object.values(chan.presenceState()).map(a => a[0]).filter(Boolean) : [];
+  const waiting = ps.filter(p => p.state === "waiting"), racing = ps.filter(p => p.state === "racing").length;
+  const chips = (el, list) => el.replaceChildren(...list.map(p => Object.assign(document.createElement("li"), { textContent: String(p.name).slice(0, 20) })));
+  if (S.board) {
+    chips($("roomNames"), waiting);
+    $("roomCount").textContent = (waiting.length ? `${waiting.length} ready to race` : "No one is waiting yet.") + (racing ? ` · ${racing} racing now` : "");
+    if (!boardRacing) $("goAll").disabled = !waiting.length;
+  } else {
+    chips($("waitNames"), waiting);
+    $("waitCount").textContent = waiting.length ? `${waiting.length} racer${waiting.length === 1 ? "" : "s"} in the waiting room` : "";
+  }
+}
+function startAll() {
+  chan.send({ type: "broadcast", event: "start", payload: {} });
+  boardRacing = true; $("goAll").disabled = true;
+  const end = Date.now() + 2900 + S.secs * 1000; // 2.9 s matches the students' 3-2-1-Go countdown
+  const t = setInterval(() => {
+    const s = Math.ceil((end - Date.now()) / 1000);
+    $("goAll").textContent = s > S.secs ? "Get ready…" : `Racing… ${s}s`;
+    if (s <= 0) { clearInterval(t); boardRacing = false; $("goAll").textContent = "Start race for everyone"; drawRoom(); }
+  }, 250);
 }
 
 /* ---------- teacher setup ---------- */
@@ -299,13 +353,15 @@ function lobby() {
   $("startForm").onsubmit = e => {
     e.preventDefault();
     const n = cleanName($("pName").value); if (!n) return $("pName").focus();
-    myName = n; store.set("name", n); countdown();
+    myName = n; store.set("name", n);
+    if (!chan) return countdown(); // no Supabase: nothing to wait for
+    $("startForm").hidden = true; $("waiting").hidden = false; setState("waiting"); drawRoom();
   };
   drawBoards();
 }
 
 async function countdown() {
-  show("race"); i = right = wrong = 0; misses = [];
+  setState("racing"); show("race"); i = right = wrong = 0; misses = [];
   $("nRight").textContent = $("nWrong").textContent = 0; $("timeLeft").textContent = S.secs; $("ringProg").style.strokeDashoffset = 0; $("ring").classList.remove("hurry");
   $("q").textContent = ""; $("ans").value = ""; $("ans").disabled = true;
   const c = document.createElement("div"); c.className = "count"; document.body.append(c);
@@ -347,7 +403,7 @@ $("ans").addEventListener("keydown", e => { if (e.key === "Enter" && $("ans").va
 
 async function finish() {
   cancelAnimationFrame(raf); $("ans").disabled = true; $("ans").blur();
-  show("done");
+  setState("done"); show("done");
   $("doneNum").textContent = right;
   $("doneTitle").textContent = right >= 30 ? "Lightning fast! ⚡" : right >= 15 ? "Great racing! 🎉" : "Time’s up!";
   $("doneSub").textContent = `${right} right and ${wrong} wrong in ${timeText(S.secs)}.`;
@@ -362,7 +418,9 @@ async function finish() {
     if (rank) $("doneSub").textContent += ` You’re number ${rank} on today’s leaderboard.`;
   }
 }
-$("again").onclick = countdown;
+$("again").onclick = () => { if (!chan) return countdown(); show("lobby"); setState("waiting"); drawRoom(); };
+$("solo").onclick = countdown;
+$("goAll").onclick = startAll;
 
 /* ---------- start ---------- */
 if (!S.cls) setup();
@@ -370,8 +428,12 @@ else if (S.board) {
   show("board"); document.title = `Class ${S.cls} leaderboard · Misc Maths`;
   $("classPill").hidden = false; $("classPill").textContent = `${niceDay}`;
   $("boardTitle").textContent = `Class ${S.cls} · ${timeText(S.secs)} · tables ${S.min === S.max ? S.min : `${S.min}–${S.max}`}${S.round > 1 ? ` · round ${S.round}` : ""}`;
-  drawBoards(); loadScores(); goLive();
-} else { lobby(); loadScores(); goLive(); }
+  drawBoards(); loadScores(); goLive(); $("room").hidden = !chan;
+} else {
+  lobby(); loadScores(); goLive();
+  if (!chan) $("joinBtn").textContent = "Start the race";
+  else $("again").textContent = "Join the next race";
+}
 </script>
 </body>
 </html>

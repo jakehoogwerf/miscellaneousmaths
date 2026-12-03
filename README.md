@@ -15,9 +15,12 @@ race the clock, and see a live leaderboard. Works on phones, tablets and Chromeb
 ## Each lesson
 
 1. Open the site. Enter a class code, timer and tables, then press **Make my class link**.
-2. Send the student link to the class (the same link works every day; the questions change at midnight).
-3. Put the projector leaderboard link up on the board and watch scores arrive live.
-4. Want a second race today? Change **Round** to 2 for fresh questions and a fresh leaderboard.
+2. Put the projector leaderboard link up on the board. It has a **waiting room**.
+3. Send the student link to the class (the same link works every day; the questions change at midnight).
+   Students type their name and press **Join the race**; their names pop up in your waiting room.
+4. Press **Start race for everyone**. Every waiting student gets 3-2-1-Go at the same moment,
+   and scores arrive on the leaderboard live. Latecomers wait for the next start: just press it again.
+5. Want a second race today? Change **Round** to 2 for fresh questions and a fresh leaderboard.
 
 Each student's best score counts. To remove a score (e.g. a silly name), delete the row in
 Supabase > Table Editor > `mm_scores`.
