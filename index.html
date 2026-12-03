@@ -283,14 +283,17 @@ let chan = null, chanBad = false, boardRacing = false;
 function goLive() {
   if (!sb || !S.cls) return;
   // round + timer in the name so a different link's waiting room never gets this start signal
+  // scores get their own channel: if the table/publication isn't set up, that join fails without taking the waiting room down
+  sb.channel(`mm-scores-${S.cls}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "mm_scores", filter: `class_code=eq.${S.cls}` }, loadScores).subscribe();
   chan = sb.channel(`mm-${S.cls}-${S.round}-${S.secs}`, { config: { presence: { key: me.id } } })
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "mm_scores", filter: `class_code=eq.${S.cls}` }, loadScores)
     .on("presence", { event: "sync" }, drawRoom)
     .on("broadcast", { event: "start" }, () => { if (me.state === "waiting") countdown(); })
     .subscribe(status => {
       chanBad = ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status);
       $("solo").hidden = !chanBad;
+      if (status !== "SUBSCRIBED") console.warn("waiting room:", status);
       if (status === "SUBSCRIBED") track();
+      drawRoom();
     });
   setInterval(loadScores, 20000); // backup in case the live connection drops
 }
@@ -302,8 +305,8 @@ function drawRoom() {
   const chips = (el, list) => el.replaceChildren(...list.map(p => Object.assign(document.createElement("li"), { textContent: String(p.name).slice(0, 20) })));
   if (S.board) {
     chips($("roomNames"), waiting);
-    $("roomCount").textContent = (waiting.length ? `${waiting.length} ready to race` : "No one is waiting yet.") + (racing ? ` · ${racing} racing now` : "");
-    if (!boardRacing) $("goAll").disabled = !waiting.length;
+    $("roomCount").textContent = chanBad ? "Can’t connect to the waiting room. Check your internet, then refresh." : (waiting.length ? `${waiting.length} ready to race` : "Waiting for students to join with the student link…") + (racing ? ` · ${racing} racing now` : "");
+    if (!boardRacing) { $("goAll").disabled = chanBad || !waiting.length; $("goAll").textContent = waiting.length ? `Start race for ${waiting.length === 1 ? "1 student" : `all ${waiting.length}`}` : "Start race for everyone"; }
   } else {
     chips($("waitNames"), waiting);
     $("waitCount").textContent = waiting.length ? `${waiting.length} racer${waiting.length === 1 ? "" : "s"} in the waiting room` : "";
@@ -316,7 +319,7 @@ function startAll() {
   const t = setInterval(() => {
     const s = Math.ceil((end - Date.now()) / 1000);
     $("goAll").textContent = s > S.secs ? "Get ready…" : `Racing… ${s}s`;
-    if (s <= 0) { clearInterval(t); boardRacing = false; $("goAll").textContent = "Start race for everyone"; drawRoom(); }
+    if (s <= 0) { clearInterval(t); boardRacing = false; drawRoom(); }
   }, 250);
 }
 
