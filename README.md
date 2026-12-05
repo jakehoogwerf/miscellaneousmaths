@@ -30,7 +30,8 @@ Supabase > Table Editor > `mm_scores`.
 - `index.html`: the whole site (teacher setup, race, results, projector board)
 - `race.js`: question shuffling and settings; tested by `node race.test.mjs`
 - `config.js`: your Supabase settings
-- `supabase.sql`: creates the leaderboard table and its safety rules
+- `supabase.sql`: creates the leaderboard and waiting-room tables and their safety rules
+- `assets/`: the design system and hover/press layer (from tasteskill, MIT)
 
 To try it on your own computer, run `python3 -m http.server` in this folder and open
 http://localhost:8000 (opening index.html directly won't work, because browsers block `race.js` from file://).

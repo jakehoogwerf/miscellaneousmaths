@@ -1,242 +1,223 @@
 <!doctype html>
-<html lang="en-AU">
+<html lang="en-AU" data-type="software" data-radius="round" data-buttons="pill" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Misc Maths</title>
-<meta name="description" content="A one-minute times tables race for the whole class, with a live leaderboard.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M20 20l24 24M44 20L20 44' stroke='%23FFC233' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Misc Maths: a times tables race for primary classes</title>
+<meta name="description" content="Send one link, start every student at once and watch a live class leaderboard fill up as the timer runs out.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta property="og:title" content="Misc Maths: a times tables race for primary classes">
+<meta property="og:description" content="Send one link, start every student at once and watch a live class leaderboard fill up as the timer runs out.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f7f9fa">
+<!-- canonical: add <link rel="canonical"> once the GitHub Pages address is final -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231f3038' fill-rule='evenodd' d='M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&family=Funnel+Sans:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<!-- dealt by tasteskill: palette cool-white-slate (an off-white page and one teal accent keep a busy classroom screen calm and easy to read), type funnel, radius round, buttons pill, mark ring -->
 <style>
-:root{
-  --bg:#EFF6FF; --bg2:#DCE8FF; --card:#FFFFFF; --ink:#0F172A; --muted:#475569; --line:#0F172A; --soft:#E4ECFC;
-  --primary:#2563EB; --primary-ink:#FFFFFF; --secondary:#7C3AED; --accent:#FFC233; --accent-ink:#0F172A;
-  --good:#16A34A; --good-bg:#DCFCE7; --bad:#DC2626; --bad-bg:#FEE2E2;
-  --gold:#FFC233; --silver:#CBD5E1; --bronze:#F0A46B;
-  --shadow:6px 6px 0 var(--line); --radius:22px;
-  color-scheme:light;
+:root {
+  --p-bg: #f7f9fa; --p-surface: #ecf0f2; --p-ink: #1f3038; --p-muted: #5d6b72;
+  --p-accent: #0d7480; --p-accent-ink: #ffffff; --p-action: #0d7480; --p-action-ink: #ffffff;
+  --p-inv-bg: #1f3038; --p-inv-surface: #2c3c44; --p-inv-ink: #f7f9fa; --p-inv-muted: #9ea7ab;
+  --p-inv-accent: #f7f9fa; --p-inv-accent-ink: #1f3038; --p-inv-action: #f7f9fa; --p-inv-action-ink: #1f3038;
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-text: "Funnel Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0B1226; --bg2:#13204A; --card:#16224A; --ink:#F1F5FF; --muted:#A9B6D6; --line:#030712; --soft:#22305C;
-    --primary:#4F83FF; --secondary:#9F6BFF; --good:#4ADE80; --good-bg:#12351F; --bad:#F87171; --bad-bg:#3D1414; --silver:#94A3B8;
-    color-scheme:dark;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{background:radial-gradient(ellipse 80% 50% at 10% -10%,var(--bg2),transparent 70%),radial-gradient(ellipse 70% 50% at 110% 110%,var(--bg2),transparent 70%),var(--bg);
-  color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:hidden}
-h1,h2,h3,.disp,button,.btn{font-family:"Baloo 2",system-ui,sans-serif}
-h1,h2,h3{line-height:1.1;margin:0}
-[hidden]{display:none !important}
-:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
 
-/* floating maths symbols */
-.bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.bg span{position:absolute;font:800 clamp(48px,9vw,120px) "Baloo 2",sans-serif;color:var(--primary);opacity:.07;animation:float 14s ease-in-out infinite alternate}
-.bg span:nth-child(3n){color:var(--secondary)} .bg span:nth-child(4n){color:var(--accent);opacity:.14}
-@keyframes float{to{transform:translateY(-30px) rotate(12deg)}}
-
-#app{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
-.logo{display:flex;align-items:center;gap:10px;font:800 1.6rem "Baloo 2",sans-serif;color:var(--ink);text-decoration:none}
-.logo i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--primary);color:var(--accent);font-style:normal;font-size:1.8rem;
-  border:3px solid var(--line);box-shadow:3px 3px 0 var(--line);transform:rotate(-6deg)}
-.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:2px 14px;font:700 .95rem "Baloo 2",sans-serif;box-shadow:3px 3px 0 var(--line)}
-
-.card{background:var(--card);border:3px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(18px,4vw,30px)}
-.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
-@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px 26px;border:3px solid var(--line);border-radius:16px;
-  background:var(--accent);color:var(--accent-ink);font-size:1.3rem;font-weight:800;cursor:pointer;box-shadow:4px 4px 0 var(--line);
-  transition:transform .15s,box-shadow .15s,background .2s;text-decoration:none}
-.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--line)}
-.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
-.btn.blue{background:var(--primary);color:var(--primary-ink)}
-.btn.plain{background:var(--card);color:var(--ink)}
-.btn.small{min-height:44px;font-size:1rem;padding:4px 16px}
-.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
-.big{width:100%;min-height:72px;font-size:1.8rem}
-
-label{display:block;font:700 1rem "Baloo 2",sans-serif;margin:0 0 6px}
-.field{margin-bottom:18px}
-input,select{width:100%;min-height:52px;font:700 1.15rem "Atkinson Hyperlegible",sans-serif;color:var(--ink);background:var(--bg);border:3px solid var(--line);border-radius:14px;padding:8px 14px}
-.row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-.hint{color:var(--muted);font-size:.95rem;margin:6px 0 0}
-.copy{display:flex;gap:8px} .copy input{font-size:.9rem;font-weight:400}
-
-.hero h1{font-size:clamp(2.4rem,7vw,4rem);letter-spacing:-.01em}
-.hero h1 em{font-style:normal;color:var(--primary)}
-.hero p{font-size:1.15rem;color:var(--muted);max-width:34em;margin:10px 0 22px}
-.facts{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px;padding:0;list-style:none}
-.facts li{background:var(--soft);border-radius:14px;padding:6px 14px;font:700 1.05rem "Baloo 2",sans-serif}
-.facts b{color:var(--primary)}
+/* page CSS: the app's own views (an app, not a marketing page, so no sections of screen height) */
+.app { padding: calc(var(--nav) + var(--s-7)) 0 var(--s-8); min-height: 100svh; }
+.nav__bar { justify-content: space-between; }
+.view { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+.view--one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 899px) { .view { grid-template-columns: minmax(0, 1fr); } }
+.card { padding: var(--s-6); gap: var(--s-4); }
+@media (max-width: 639px) { .card { padding: var(--s-5); } }
+.lead { font-size: var(--t-lead); color: var(--ink); max-width: 46ch; }
+.stack { display: grid; gap: var(--s-4); }
+.row3 { display: grid; gap: var(--s-4); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) { .row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .row3 > :first-child { grid-column: 1 / -1; } .btn { width: 100%; } .app { padding-top: calc(var(--nav) + var(--s-5)); } }
+.hint { color: var(--muted); font-size: var(--t-small); font-weight: 400; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin: 0; }
+.facts b { font-weight: 500; }
+.copyrow { display: flex; gap: var(--s-2); }
+.copyrow input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--t-small); }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 
 /* leaderboard */
-.lb h2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.6rem;margin-bottom:14px}
-.live{display:inline-flex;align-items:center;gap:6px;font:700 .85rem "Atkinson Hyperlegible",sans-serif;color:var(--good)}
-.live::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
-.live.off{color:var(--muted)} .live.off::before{animation:none}
-@keyframes pulse{50%{opacity:.25}}
-.lb ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.lb li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--bg);border:3px solid var(--line);border-radius:14px;padding:6px 14px 6px 6px;animation:pop .35s}
-.lb li .rk{display:grid;place-items:center;height:36px;border-radius:10px;background:var(--soft);font:800 1.1rem "Baloo 2",sans-serif}
-.lb li:nth-child(1) .rk{background:var(--gold);color:#0F172A} .lb li:nth-child(2) .rk{background:var(--silver);color:#0F172A} .lb li:nth-child(3) .rk{background:var(--bronze);color:#0F172A}
-.lb li .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb li .sc{font:800 1.4rem "Baloo 2",sans-serif;color:var(--primary)}
-.lb li.me{background:var(--accent);color:#0F172A} .lb li.me .sc{color:#0F172A}
-.lb li.empty{display:block;grid-column:1/-1;animation:none;color:var(--muted);text-align:center;padding:18px;border:3px dashed var(--soft);border-radius:14px}
-@keyframes pop{from{transform:scale(.92);opacity:0}}
+.lb__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+.live { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-label); font-weight: 500; color: var(--accent); }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.live.off { color: var(--muted); }
+.lb ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.lb li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 52px; border-bottom: 1px solid var(--line); }
+.lb li:last-child { border-bottom: 0; }
+.lb .rk { font: 500 var(--t-small)/1 var(--font-mono); color: var(--muted); }
+.lb li:nth-child(-n+3) .rk { color: var(--accent); }
+.lb .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb .sc { font: 400 24px/1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+.lb li.me { background: var(--surface); border-radius: var(--r-sm); border-bottom-color: transparent; padding-inline: var(--s-2); margin-inline: calc(-1 * var(--s-2)); }
+.lb li.empty { display: block; color: var(--muted); padding: var(--s-5) 0; grid-column: 1 / -1; }
+
+/* waiting room */
+.waitbox { display: flex; align-items: center; gap: var(--s-4); background: var(--surface); border-radius: var(--r-md); padding: var(--s-5); }
+.waitbox h2 { font-size: var(--t-h3); }
+.waitbox p { color: var(--muted); }
+.dots { display: flex; gap: 6px; flex: none; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: wait 1.2s var(--ease, ease) infinite alternate; }
+.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes wait { from { opacity: .25; } to { opacity: 1; } }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2); padding: 0; margin: 0; }
+.room { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4) var(--s-6); align-items: center; }
+.room .chips { grid-column: 1 / -1; }
+.chips li { display: inline-flex; align-items: center; height: 32px; padding: 0 var(--s-3); border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: var(--t-small); font-weight: 500; }
+@media (max-width: 639px) { .room { grid-template-columns: minmax(0, 1fr); } }
 
 /* race */
-.racebar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
-.ring{position:relative;width:110px;height:110px;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:12}
-.ring .track{stroke:var(--soft)} .ring .prog{stroke:var(--primary);stroke-linecap:round;transition:stroke .3s}
-.ring.hurry .prog{stroke:var(--bad)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 2.2rem "Baloo 2",sans-serif}
-.tally{display:flex;gap:12px}
-.tally span{display:flex;flex-direction:column;align-items:center;min-width:92px;border:3px solid var(--line);border-radius:16px;padding:4px 14px;box-shadow:4px 4px 0 var(--line);font:700 .85rem "Baloo 2",sans-serif}
-.tally .ok{background:var(--good-bg);color:var(--good)} .tally .no{background:var(--bad-bg);color:var(--bad)}
-.tally b{font-size:2rem;line-height:1.1}
-.qcard{text-align:center;padding:clamp(24px,6vw,48px) 20px}
-.q{font:800 clamp(4rem,17vw,8.5rem)/1 "Baloo 2",sans-serif;letter-spacing:.02em;margin-bottom:18px}
-.q .op{color:var(--primary)}
-.ans{max-width:320px;margin:0 auto;font:800 clamp(2.4rem,10vw,3.6rem) "Baloo 2",sans-serif;text-align:center;min-height:88px;border-width:4px}
-.qcard.right{animation:right .3s} .qcard.wrong{animation:wrong .35s}
-@keyframes right{40%{background:var(--good-bg)}}
-@keyframes wrong{20%,60%{transform:translateX(-10px);background:var(--bad-bg)}40%,80%{transform:translateX(10px)}}
-.count{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);font:800 clamp(7rem,30vw,14rem) "Baloo 2",sans-serif;color:var(--primary)}
-.count b{animation:zoom .9s both}
-@keyframes zoom{from{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}}
+.racebar { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); }
+.ring { position: relative; width: 104px; height: 104px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 8; }
+.ring .track { stroke: var(--line-strong); }
+.ring .prog { stroke: var(--accent); stroke-linecap: round; }
+.ring.hurry .prog { stroke: color-mix(in oklab, #d92d20 72%, var(--ink)); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 36px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tally { display: flex; gap: var(--s-6); }
+.tally span { display: grid; justify-items: end; font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.tally b { font: 400 var(--t-stat)/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.qcard { text-align: center; padding-block: var(--s-8); align-items: center; }
+.q { font: 400 clamp(64px, 14vw, 144px)/1 var(--font-display); letter-spacing: var(--display-tracking-xl); font-variant-numeric: tabular-nums; }
+.q .op { color: var(--accent); }
+.ans { width: min(100%, 320px); height: 80px; text-align: center; font: 400 48px/1 var(--font-display); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); }
+.ans:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.qcard.right { animation: right .3s var(--ease, ease); } .qcard.wrong { animation: wrong .3s var(--ease, ease); }
+@keyframes right { 40% { background: color-mix(in oklab, var(--accent) 12%, var(--card)); } }
+@keyframes wrong { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+.count { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: color-mix(in oklab, var(--bg) 94%, transparent); font: 400 clamp(120px, 30vw, 240px)/1 var(--font-display); letter-spacing: var(--display-tracking-xl); color: var(--ink); }
 
 /* results */
-.score{text-align:center}
-.score .num{font:800 clamp(6rem,22vw,10rem)/1 "Baloo 2",sans-serif;color:var(--primary);text-shadow:6px 6px 0 var(--accent)}
-.score h2{font-size:2rem;margin:4px 0}
-.score p{color:var(--muted);margin:6px 0 20px}
-.oops{text-align:left;margin:18px 0 0;padding:14px 18px;background:var(--bad-bg);border-radius:14px}
-.oops h3{font-size:1.1rem;margin-bottom:6px}
-.oops ul{margin:0;padding-left:20px}
-.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.score { text-align: center; align-items: center; }
+.score .num { font: 400 clamp(96px, 18vw, 168px)/1 var(--font-display); letter-spacing: var(--display-tracking-xl); color: var(--accent); }
+.oops { width: 100%; text-align: left; border-top: 1px solid var(--line); padding-top: var(--s-4); }
+.oops h3 { font: 500 var(--t-body)/1.4 var(--font-text); margin-bottom: var(--s-2); }
+.oops ul { margin: 0; padding-left: var(--s-5); font-family: var(--font-mono); }
 
-/* projector board */
-.board .lb ol{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-.board .lb li{font-size:1.4rem;padding:10px 18px 10px 10px} .board .lb li .rk{height:48px;font-size:1.4rem} .board .lb li .sc{font-size:2rem}
-.board h1{font-size:clamp(2rem,5vw,3.4rem)}
-.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:12px 0 0}
-.chips li{background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:2px 14px;font-weight:700;animation:pop .3s}
-.waitbox{display:flex;align-items:center;gap:16px;background:var(--soft);border-radius:18px;padding:18px 20px}
-.waitbox h2{font-size:1.5rem} .waitbox p{margin:2px 0 0;color:var(--muted)}
-.dots{display:flex;gap:6px;flex:none} .dots i{width:14px;height:14px;border-radius:50%;background:var(--primary);animation:bounce 1s infinite alternate}
-.dots i:nth-child(2){animation-delay:.2s;background:var(--secondary)} .dots i:nth-child(3){animation-delay:.4s;background:var(--accent)}
-@keyframes bounce{to{transform:translateY(-10px)}}
-.room{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;margin-bottom:24px}
-.room h2{font-size:1.8rem} .room .chips{grid-column:1/-1;font-size:1.2rem} .room .big{width:auto;padding:8px 32px}
-@media (max-width:640px){.room{grid-template-columns:minmax(0,1fr)} .room .big{width:100%}}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:14px;font-weight:700;animation:pop .3s}
-
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+/* projector */
+.board .lb ol { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: var(--s-6); }
+/* read from the back of a classroom */
+.board .lb li { min-height: 80px; font-size: 28px; grid-template-columns: 56px minmax(0, 1fr) auto; }
+.board .lb .rk { font-size: 20px; }
+.board .lb .sc { font-size: 48px; }
+.board .chips li { height: 44px; font-size: 20px; padding: 0 var(--s-4); }
+.toast { position: fixed; left: 50%; bottom: var(--s-5); transform: translateX(-50%); z-index: 70; background: var(--p-inv-bg); color: var(--p-inv-ink); padding: var(--s-3) var(--s-5); border-radius: var(--r-btn); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .dots i, .qcard.right, .qcard.wrong { animation: none; } }
 </style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <body>
-<div class="bg" aria-hidden="true"><span style="left:4%;top:12%">×</span><span style="left:82%;top:8%">÷</span><span style="left:70%;top:62%">×</span><span style="left:12%;top:70%">=</span><span style="left:44%;top:84%">+</span><span style="left:90%;top:38%">×</span></div>
-
-<main id="app">
-  <header class="top">
-    <a class="logo" href="./"><i>×</i>Misc Maths</a>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="./"><span class="mark" data-mark="ring" aria-hidden="true"></span>Misc Maths</a>
     <span class="pill" id="classPill" hidden></span>
-  </header>
+  </div>
+</header>
+
+<main id="top" class="app">
+  <div class="wrap">
 
   <!-- Teacher: build a class link -->
-  <section id="setup" hidden>
-    <div class="grid">
-      <div class="card hero">
-        <h1>Set up today’s <em>race</em></h1>
-        <p>Choose a class code, a timer and the tables. Send the link to your class: everyone gets the same questions, shuffled fresh every day.</p>
-        <form id="setupForm">
-          <div class="field"><label for="sClass">Class code</label><input id="sClass" required maxlength="12" placeholder="e.g. 5B" autocomplete="off"><p class="hint">Letters, numbers and dashes. Each class code gets its own leaderboard.</p></div>
-          <div class="row">
-            <div class="field"><label for="sTime">Timer</label><select id="sTime"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="90">90 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
-            <div class="field"><label for="sMin">Tables from</label><input id="sMin" type="number" min="1" max="20" value="2" inputmode="numeric"></div>
-            <div class="field"><label for="sMax">Tables to</label><input id="sMax" type="number" min="1" max="20" value="12" inputmode="numeric"></div>
-          </div>
-          <div class="field"><label for="sRound">Round</label><input id="sRound" type="number" min="1" max="99" value="1" inputmode="numeric"><p class="hint">Change the round to reshuffle today’s questions and start a fresh leaderboard.</p></div>
-          <button class="btn blue big" type="submit">Make my class link</button>
-        </form>
-      </div>
-      <div class="card" id="links" hidden>
-        <h2 style="font-size:1.6rem;margin-bottom:14px">Your links</h2>
-        <div class="field"><label for="lStudent">Send this to students</label><div class="copy"><input id="lStudent" readonly><button class="btn small" data-copy="lStudent">Copy</button></div></div>
-        <div class="field"><label for="lBoard">Leaderboard for the projector</label><div class="copy"><input id="lBoard" readonly><button class="btn small" data-copy="lBoard">Copy</button></div></div>
-        <div class="actions" style="justify-content:flex-start"><a class="btn plain small" id="openBoard" target="_blank" rel="noopener">Open leaderboard</a><a class="btn plain small" id="openTry" target="_blank" rel="noopener">Try it yourself</a></div>
-        <p class="hint">Links stay the same every day; the questions change on their own at midnight.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Student: lobby -->
-  <section id="lobby" hidden>
-    <div class="grid">
-      <div class="card hero">
-        <h1>Ready, set, <em>multiply!</em></h1>
-        <p>Answer as many times tables as you can before the timer runs out. Type the answer and it moves on by itself.</p>
-        <ul class="facts" id="facts"></ul>
-        <form id="startForm">
-          <div class="field"><label for="pName">Your name</label><input id="pName" required maxlength="20" autocomplete="off" placeholder="First name and initial"></div>
-          <button class="btn big" type="submit" id="joinBtn">Join the race</button>
-        </form>
-        <div id="waiting" hidden>
-          <div class="waitbox"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><div><h2>Waiting for your teacher…</h2><p>The race starts for everyone at the same time. Keep this page open!</p></div></div>
-          <p class="hint" id="waitCount" aria-live="polite"></p>
-          <ul class="chips" id="waitNames"></ul>
-          <p><button class="btn plain small" id="solo" hidden>Can’t connect? Start on my own</button></p>
+  <div id="setup" class="view" hidden>
+    <div class="card hero" data-enter>
+      <h1>Times tables race for primary classes</h1>
+      <p class="lead">One link for the whole class: the same shuffled questions for everyone, new each day, on one shared clock.</p>
+      <form id="setupForm" class="stack">
+        <label class="field">Class code<input id="sClass" required maxlength="12" autocomplete="off"><span class="hint">Letters, numbers and dashes, such as 5B. Each code gets its own leaderboard.</span></label>
+        <div class="row3">
+          <label class="field">Timer<select id="sTime"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="90">90 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
+          <label class="field">Tables from<input id="sMin" type="number" min="1" max="20" value="2" inputmode="numeric"></label>
+          <label class="field">Tables to<input id="sMax" type="number" min="1" max="20" value="12" inputmode="numeric"></label>
         </div>
-      </div>
-      <div class="card lb"><h2>Today’s top racers <span class="live off" data-live>offline</span></h2><ol data-list></ol></div>
+        <label class="field">Round<input id="sRound" type="number" min="1" max="99" value="1" inputmode="numeric"><span class="hint">A new round number shuffles today’s questions and opens a fresh leaderboard.</span></label>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Create class link</button></div>
+      </form>
     </div>
-  </section>
+    <div class="card" id="links" hidden>
+      <h2 class="t-h3">Class links</h2>
+      <label class="field">For students<span class="copyrow"><input id="lStudent" readonly><button class="btn btn--secondary" type="button" data-copy="lStudent">Copy link</button></span></label>
+      <label class="field">For the projector<span class="copyrow"><input id="lBoard" readonly><button class="btn btn--secondary" type="button" data-copy="lBoard">Copy link</button></span></label>
+      <div class="btn-row"><a class="link" id="openBoard" target="_blank" rel="noopener">Open the projector screen</a><a class="link" id="openTry" target="_blank" rel="noopener">Try the race as a student</a></div>
+      <p class="hint">The links stay the same every day. The questions change at midnight.</p>
+    </div>
+  </div>
+
+  <!-- Student: lobby and waiting room -->
+  <div id="lobby" class="view" hidden>
+    <div class="card hero" data-enter>
+      <h1>Times tables race</h1>
+      <p class="lead">Answer as many as you can before the timer ends. Type the answer and the next question appears.</p>
+      <ul class="facts" id="facts"></ul>
+      <form id="startForm" class="stack">
+        <label class="field">Your name<input id="pName" required maxlength="20" autocomplete="off"><span class="hint">First name and the first letter of your last name.</span></label>
+        <div class="btn-row"><button class="btn btn--primary" type="submit" id="joinBtn">Join the race</button></div>
+      </form>
+      <div id="waiting" class="stack" hidden>
+        <div class="waitbox"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><div><h2>Waiting for your teacher</h2><p>Everyone starts at the same moment. Keep this page open.</p></div></div>
+        <p class="hint" id="waitCount" aria-live="polite"></p>
+        <ul class="chips" id="waitNames"></ul>
+        <div class="btn-row"><button class="btn btn--secondary" id="solo" type="button" hidden>Start on my own</button></div>
+      </div>
+    </div>
+    <div class="card lb"><div class="lb__head"><h2 class="t-h3">Today’s leaderboard</h2><span class="live off" data-live>offline</span></div><ol data-list></ol></div>
+  </div>
 
   <!-- Race -->
-  <section id="race" hidden>
+  <div id="race" class="view view--one" hidden>
     <div class="racebar">
       <div class="ring" id="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="prog" id="ringProg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><b id="timeLeft" role="timer" aria-label="seconds left">60</b></div>
-      <div class="tally"><span class="ok">Right<b id="nRight">0</b></span><span class="no">Wrong<b id="nWrong">0</b></span></div>
+      <div class="tally"><span>Right<b id="nRight">0</b></span><span>Wrong<b id="nWrong">0</b></span></div>
     </div>
     <div class="card qcard" id="qcard">
       <div class="q" id="q" aria-live="polite"></div>
       <input class="ans" id="ans" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Your answer">
     </div>
-  </section>
+  </div>
 
   <!-- Results -->
-  <section id="done" hidden>
-    <div class="grid">
-      <div class="card score">
-        <h2 id="doneTitle">Time’s up!</h2>
-        <div class="num" id="doneNum">0</div>
-        <p id="doneSub"></p>
-        <div class="actions"><button class="btn" id="again">Race again</button></div>
-        <div class="oops" id="oops" hidden><h3>Practise these</h3><ul id="oopsList"></ul></div>
-      </div>
-      <div class="card lb"><h2>Leaderboard <span class="live off" data-live>offline</span></h2><ol data-list></ol></div>
+  <div id="done" class="view" hidden>
+    <div class="card score">
+      <h2 id="doneTitle">Time’s up</h2>
+      <div class="num" id="doneNum">0</div>
+      <p id="doneSub" class="lead"></p>
+      <div class="btn-row"><button class="btn btn--primary" id="again" type="button">Race again</button></div>
+      <div class="oops" id="oops" hidden><h3>Practise these</h3><ul id="oopsList"></ul></div>
     </div>
-  </section>
+    <div class="card lb"><div class="lb__head"><h2 class="t-h3">Today’s leaderboard</h2><span class="live off" data-live>offline</span></div><ol data-list></ol></div>
+  </div>
 
-  <!-- Projector leaderboard -->
-  <section id="board" class="board" hidden>
-    <div class="card room" id="room"><div><h2>Waiting room</h2><p class="hint" id="roomCount" aria-live="polite">No one is waiting yet.</p></div><button class="btn blue big" id="goAll" disabled>Start race for everyone</button><ul class="chips" id="roomNames"></ul></div>
-    <div class="card lb"><h2><span><span class="disp" id="boardTitle"></span></span><span class="live off" data-live>offline</span></h2><ol data-list></ol></div>
-  </section>
+  <!-- Projector -->
+  <div id="board" class="view view--one board" hidden>
+    <div class="card room" id="room"><div><h1 class="t-h2">Waiting room</h1><p class="hint" id="roomCount" aria-live="polite">No one is waiting yet.</p></div><button class="btn btn--primary" id="goAll" type="button" disabled>Start the race</button><ul class="chips" id="roomNames"></ul></div>
+    <div class="card lb"><div class="lb__head"><h2 class="t-h3" id="boardTitle"></h2><span class="live off" data-live>offline</span></div><ol data-list></ol></div>
+  </div>
+
+  </div>
 </main>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
 <script type="module">
 import { questions, today, readSettings, cleanName, cleanClass, bestPerName, waitingList } from "./race.js";
 
@@ -263,7 +244,7 @@ async function loadScores() {
 let liveOk = false;
 function setLive(on) { liveOk = on; document.querySelectorAll("[data-live]").forEach(el => { el.classList.toggle("off", !on); el.textContent = on ? "live" : "offline"; }); }
 function drawBoards() {
-  document.querySelectorAll("section:not([hidden]) [data-list]").forEach(ol => {
+  document.querySelectorAll(".view:not([hidden]) [data-list]").forEach(ol => {
     const max = S.board ? 60 : 10, me = myName.toLowerCase();
     let list = rows.slice(0, max);
     const myIdx = rows.findIndex(r => r.name.trim().toLowerCase() === me);
@@ -274,7 +255,7 @@ function drawBoards() {
       li.innerHTML = `<span class="rk"></span><span class="nm"></span><span class="sc"></span>`;
       li.children[0].textContent = rank; li.children[1].textContent = r.name; li.children[2].textContent = r.correct; // textContent: names come from other students
       return li;
-    }) : [Object.assign(document.createElement("li"), { className: "empty", textContent: !sb ? "Leaderboard is off (add Supabase settings to config.js)." : liveOk ? "No scores yet today. Be the first!" : "Can’t reach the leaderboard right now." })]));
+    }) : [Object.assign(document.createElement("li"), { className: "empty", textContent: !sb ? "Leaderboard is off (add Supabase settings to config.js)." : liveOk ? "No scores yet today." : "Can’t reach the leaderboard right now." })]));
   });
 }
 /* ---------- waiting room: plain database rows, polled (school networks often block live websockets) ---------- */
@@ -304,7 +285,7 @@ function drawRoom(waiting) {
   if (S.board) {
     chips($("roomNames"), waiting);
     $("roomCount").textContent = err || (waiting.length ? `${waiting.length} ready to race` : "Waiting for students to join with the student link…");
-    if (!boardRacing) { $("goAll").disabled = !!err || !waiting.length; $("goAll").textContent = waiting.length ? `Start race for ${waiting.length === 1 ? "1 student" : `all ${waiting.length}`}` : "Start race for everyone"; }
+    if (!boardRacing) { $("goAll").disabled = !!err || !waiting.length; $("goAll").textContent = waiting.length ? `Start the race for ${waiting.length === 1 ? "1 student" : `${waiting.length} students`}` : "Start the race"; }
   } else {
     chips($("waitNames"), waiting);
     $("waitCount").textContent = err || (waiting.length ? `${waiting.length} racer${waiting.length === 1 ? "" : "s"} in the waiting room` : "");
@@ -333,8 +314,8 @@ async function startAll() {
 const tabs = "BroadcastChannel" in window && !S.board ? new BroadcastChannel("misc-maths-" + S.cls) : null;
 if (tabs) tabs.onmessage = () => {
   if (!me.joined) return; // this tab never joined (or already stopped)
-  me.joined = false; me.state = ""; cancelAnimationFrame(raf);
-  $("app").innerHTML = `<div class="card hero"><h1>Racing in <em>another tab</em></h1><p>You joined the race in a different tab, so this one has stopped. You can close it.</p></div>`;
+  me.joined = false; me.state = ""; cancelAnimationFrame(raf); clearTimeout(stopper);
+  $("top").innerHTML = `<div class="wrap"><div class="card"><h1>Racing in another tab</h1><p class="lead">You joined the race in a different tab, so this one has stopped. You can close it.</p></div></div>`;
 };
 
 /* ---------- teacher setup ---------- */
@@ -354,18 +335,18 @@ function setup() {
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
     const v = $(b.dataset.copy).value;
     try { await navigator.clipboard.writeText(v); } catch { $(b.dataset.copy).select(); document.execCommand("copy"); }
-    toast("Link copied!");
+    toast("Link copied");
   });
 }
 
 /* ---------- race ---------- */
 const Q = questions(`${S.cls}|${DAY}|${S.round}|${S.min}-${S.max}`, S.min, S.max);
-let i = 0, right = 0, wrong = 0, misses = [], endAt = 0, raf = 0;
+let i = 0, right = 0, wrong = 0, misses = [], endAt = 0, raf = 0, stopper = 0;
 
 function lobby() {
   show("lobby");
   $("classPill").hidden = false; $("classPill").textContent = `Class ${S.cls}`;
-  $("facts").innerHTML = `<li>⏱ <b>${timeText(S.secs)}</b></li><li>✖️ Tables <b>${S.min === S.max ? S.min : `${S.min} to ${S.max}`}</b></li><li>📅 ${niceDay}${S.round > 1 ? ` · round ${S.round}` : ""}</li>`;
+  $("facts").innerHTML = `<li class="pill">Timer <b>${timeText(S.secs)}</b></li><li class="pill">Tables <b>${S.min === S.max ? S.min : `${S.min} to ${S.max}`}</b></li><li class="pill">${niceDay}${S.round > 1 ? `, round ${S.round}` : ""}</li>`;
   $("pName").value = myName = store.get("name");
   $("startForm").onsubmit = e => {
     e.preventDefault();
@@ -382,7 +363,7 @@ async function countdown() {
   $("nRight").textContent = $("nWrong").textContent = 0; $("timeLeft").textContent = S.secs; $("ringProg").style.strokeDashoffset = 0; $("ring").classList.remove("hurry");
   $("q").textContent = ""; $("ans").value = ""; $("ans").disabled = true;
   const c = document.createElement("div"); c.className = "count"; document.body.append(c);
-  for (const t of ["3", "2", "1", "Go!"]) { c.innerHTML = `<b>${t}</b>`; await new Promise(r => setTimeout(r, t === "Go!" ? 500 : 800)); }
+  for (const t of ["3", "2", "1", "Go"]) { c.textContent = t; await new Promise(r => setTimeout(r, t === "Go" ? 500 : 800)); }
   c.remove(); start();
 }
 
@@ -397,6 +378,7 @@ function start() {
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
+  stopper = setTimeout(finish, S.secs * 1000 + 50); // animation frames pause in a hidden tab; this ends the race on time anyway
 }
 
 function ask() { const q = Q[i % Q.length]; $("q").innerHTML = `${q.a} <span class="op">×</span> ${q.b}`; $("ans").value = ""; }
@@ -419,10 +401,11 @@ $("ans").addEventListener("input", () => {
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter" && $("ans").value) answer(+$("ans").value === Q[i % Q.length].ans); });
 
 async function finish() {
-  cancelAnimationFrame(raf); $("ans").disabled = true; $("ans").blur();
+  if (me.state !== "racing") return; // finish once (the frame loop and the timeout can both call it)
+  cancelAnimationFrame(raf); clearTimeout(stopper); $("ans").disabled = true; $("ans").blur();
   me.state = "done"; show("done");
   $("doneNum").textContent = right;
-  $("doneTitle").textContent = right >= 30 ? "Lightning fast! ⚡" : right >= 15 ? "Great racing! 🎉" : "Time’s up!";
+  $("doneTitle").textContent = "Time’s up";
   $("doneSub").textContent = `${right} right and ${wrong} wrong in ${timeText(S.secs)}.`;
   $("oops").hidden = !misses.length;
   $("oopsList").replaceChildren(...[...new Set(misses)].slice(0, 8).map(m => Object.assign(document.createElement("li"), { textContent: m })));
@@ -447,7 +430,7 @@ else if (S.board) {
   $("boardTitle").textContent = `Class ${S.cls} · ${timeText(S.secs)} · tables ${S.min === S.max ? S.min : `${S.min}–${S.max}`}${S.round > 1 ? ` · round ${S.round}` : ""}`;
   drawBoards(); loadScores(); setInterval(loadScores, 5000); $("room").hidden = !sb; if (sb) loopRoom();
 } else {
-  lobby(); loadScores(); setInterval(() => $("race").hidden && loadScores(), 10000);
+  lobby(); loadScores(); setInterval(() => $("race") && $("race").hidden && loadScores(), 10000);
   if (!sb) $("joinBtn").textContent = "Start the race";
   else $("again").textContent = "Join the next race";
 }
